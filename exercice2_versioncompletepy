@@ -1,0 +1,88 @@
+import json
+from datetime import datetime
+
+
+class Document:
+    def __init__(self, titre: str, annee: int):
+        self.titre = titre
+        self.annee = annee
+
+    def est_recent(self, seuil_annees: int = 5) -> bool:
+        annee_actuelle = datetime.now().year
+        return (annee_actuelle - self.annee) <= seuil_annees
+
+    def to_dict(self) -> dict:
+        return {
+            "type": "Document",
+            "titre": self.titre,
+            "annee": self.annee
+        }
+
+    def afficher(self):
+        print(f"{self.titre} ({self.annee})")
+
+
+class Livre(Document):
+    def __init__(self, titre: str, annee: int, auteur: str):
+        super().__init__(titre, annee)
+        self.auteur = auteur
+
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        data["type"] = "Livre"
+        data["auteur"] = self.auteur
+        return data
+
+    def afficher(self):
+        print(f"Livre: {self.titre} par {self.auteur} ({self.annee})")
+
+
+class Magazine(Document):
+    def __init__(self, titre: str, annee: int, numero: int):
+        super().__init__(titre, annee)
+        self.numero = numero
+
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        data["type"] = "Magazine"
+        data["numero"] = self.numero
+        return data
+
+    def afficher(self):
+        print(f"Magazine: {self.titre} No. {self.numero} ({self.annee})")
+
+
+class Bibliotheque:
+    def __init__(self):
+        self.documents = []
+
+    def ajouter(self, doc: Document):
+        self.documents.append(doc)
+
+    def rechercher(self, titre: str) -> list[Document]:
+        titre_lower = titre.lower()
+        return [d for d in self.documents if titre_lower in d.titre.lower()]
+
+    def sauvegarder_json(self, nom_fichier: str = "bibliotheque.json"):
+        donnees = [doc.to_dict() for doc in self.documents]
+        with open(nom_fichier, "w", encoding="utf-8") as f:
+            json.dump(donnees, f, indent=4, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    biblio = Bibliotheque()
+    biblio.ajouter(Livre("1984", 1949, "George Orwell"))
+    biblio.ajouter(Magazine("Science & Vie", 2023, 456))
+    biblio.ajouter(Livre("Le Petit Prince", 1943, "Antoine de Saint-Exupéry"))
+
+    print("--- Catalogue complet ---")
+    for d in biblio.documents:
+        d.afficher()
+        print(f"   Récent ? {'Oui' if d.est_recent() else 'Non'}")
+
+    print("\n--- Recherche 'petit' ---")
+    for res in biblio.rechercher("petit"):
+        res.afficher()
+
+    biblio.sauvegarder_json()
+    print("\nCatalogue exporté dans 'bibliotheque.json'.")
